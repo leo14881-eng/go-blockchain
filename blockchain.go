@@ -53,12 +53,19 @@ func (bc *Blockchain) PrintChain() {
 // 返回 true = 链合法;false = 检测到篡改
 func (bc *Blockchain) IsValid() bool {
 
+	// 空链没有创世区块,直接访问 Blocks[0] 会 panic;空链不算合法链
+	if bc == nil || len(bc.Blocks) == 0 {
+		fmt.Printf("[篡改提醒] 链为空,缺少创世区块!\n")
+		return false
+	}
+
 	valid := true // 先假设合法,发现问题就标记为 false,但不立即退出
 
 	// ===== 先单独校验创世区块(下标0)=====
+	// 创世区块必须满足 PoW,且 PrevHash 必须为空(否则说明它被替换成了某条链中间的块)
 	genesis := bc.Blocks[0]
 	powGenesis := NewProofOfWork(genesis)
-	if !powGenesis.Validate() {
+	if !powGenesis.Validate() || genesis.PrevHash != "" {
 		fmt.Printf("[篡改提醒] 创世区块(区块0)被篡改!\n")
 		valid = false
 	}

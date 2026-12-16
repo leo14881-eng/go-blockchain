@@ -21,11 +21,16 @@ func NewProofOfWork(b *Block) *ProofOfWork {
 
 // prepareData：把区块字段 + 当前 nonce 拼成一个字符串，准备算哈希
 // 注意 nonce 是变量，每次试不同的值
+//
+// 字段之间必须有明确边界：如果直接首尾相连（"%d%s%s%d"），
+// Timestamp=1、Data="23x" 和 Timestamp=12、Data="3x" 会拼出同一个字符串，
+// 篡改者可以同时改时间戳和数据而哈希不变、校验照样通过。
+// 这里用"分隔符 + 字符串长度前缀"编码，保证不同字段组合一定得到不同输入。
 func (pow *ProofOfWork) prepareData(nonce int) string {
-	return fmt.Sprintf("%d%s%s%d",
+	return fmt.Sprintf("%d|%d:%s|%d:%s|%d",
 		pow.block.Timestamp,
-		pow.block.Data,
-		pow.block.PrevHash,
+		len(pow.block.Data), pow.block.Data,
+		len(pow.block.PrevHash), pow.block.PrevHash,
 		nonce, // 关键：nonce 参与哈希计算
 	)
 }
